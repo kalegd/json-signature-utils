@@ -41,7 +41,7 @@ console.log('Signature is valid:', isValid);
 
 ### Command Line Interface
 
-The CLI tool is automatically available as `json-signature-utils` when the package is installed `npm install -g .`:
+The CLI tool is automatically available as `json-signature-utils` when the package is installed using `npm install -g`:
 
 #### Sign a JSON file
 
