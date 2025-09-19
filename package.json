@@ -1,0 +1,45 @@
+{
+  "name": "json-signature-utils",
+  "version": "0.1.0",
+  "description": "Registry of trusted credential issuers",
+  "homepage": "https://github.com/kalegd/json-signature-utils#readme",
+  "license": "MPL-2.0",
+  "author": "kalegd",
+  "type": "module",
+  "main": "build/json-signature-utils.js",
+  "bin": {
+    "json-signature-utils": "scripts/cli.js"
+  },
+  "scripts": {
+    "build": "rollup -c --bundleConfigAsCjs",
+    "lint": "eslint ./scripts --ext .js",
+    "lint-fix": "eslint ./scripts --ext .js --fix",
+    "test": "node --test"
+  },
+  "keywords": [
+    "json",
+    "signature",
+    "signing",
+    "security",
+    "utils",
+    "verification"
+  ],
+  "bugs": {
+    "url": "https://github.com/kalegd/json-signature-utils/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kalegd/json-signature-utils.git"
+  },
+  "dependencies": {
+    "canonical-json": "^0.2.0"
+  },
+  "devDependencies": {
+    "@rollup/plugin-node-resolve": "^16.0.1",
+    "@rollup/plugin-terser": "^0.4.4",
+    "@stylistic/eslint-plugin": "^5.1.0",
+    "eslint": "^9.31.0",
+    "globals": "^16.3.0",
+    "rollup": "^4.44.2"
+  }
+}
