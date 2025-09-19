@@ -1,6 +1,6 @@
 # json-signature-utils
 
-A Node.js utility library for signing and verifying JSON objects using cryptographic signatures. This library provides both programmatic APIs and command-line tools for secure JSON data integrity verification.
+A JavaScript utility library for signing and verifying JSON objects using cryptographic signatures. Both APIs and a command-line tool are provided.
 
 ## Features
 
