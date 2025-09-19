@@ -10,6 +10,7 @@ A Node.js utility library for signing and verifying JSON objects using cryptogra
 - **Property Ignoring**: Option to ignore specific properties during signing/verification
 - **CLI Support**: Command-line interface for easy integration into scripts
 - **ESM Support**: Modern ES modules with TypeScript-style JSDoc
+- **Cross-Platform**: Works in both Node.js and browser environments using WebCrypto API
 
 ## Installation
 
@@ -19,24 +20,22 @@ npm install json-signature-utils
 
 ## Usage
 
-### Programmatic API
-
 ```javascript
 import { sign, verify } from 'json-signature-utils';
 import fs from 'fs';
 
 // Load your keys
-const privateKey = fs.readFileSync('private_key.pem', 'utf8');
-const publicKey = fs.readFileSync('public_key.pem', 'utf8');
+const privateKey = '-----BEGIN PRIVATE KEY-----...';
+const publicKey = '-----BEGIN PUBLIC KEY-----...';
 
 // Sign a JSON object
-const data = { name: 'John Doe', age: 30, signature: "..." };
-const signature = sign(data, privateKey, { ignoredProperties: ['signature'] });
+const data = { name: 'John Doe', age: 30, signature: 'some-old-signature' };
+const signature = await sign(data, privateKey, { ignoredProperties: ['signature'] });
 
 const signedData = { ...data, signature: signature };
 
 // Verify the signature
-const isValid = verify(signedData, signature, publicKey, { ignoredProperties: ['signature'] });
+const isValid = await verify(signedData, signature, publicKey, { ignoredProperties: ['signature'] });
 console.log('Signature is valid:', isValid);
 ```
 
@@ -90,7 +89,7 @@ Signs a JSON object using a private key.
 - `options` (object, optional): Signing options
   - `ignoredProperties` (string[]): Array of property names to ignore when signing
 
-**Returns:** `string` - Base64-encoded signature
+**Returns:** `Promise<string>` - Base64-encoded signature
 
 ### `verify(json, signature, publicKeyPem, options)`
 
@@ -103,22 +102,23 @@ Verifies a JSON object signature using a public key.
 - `options` (object, optional): Verification options
   - `ignoredProperties` (string[]): Array of property names to ignore when verifying
 
-**Returns:** `boolean` - True if signature is valid, false otherwise
+**Returns:** `Promise<boolean>` - True if signature is valid, false otherwise
 
 ## Key Generation
 
-Generate new public and private keys for signing:
+Generate new public and private keys for signing using WebCrypto-compatible formats:
 
 ```bash
-# Generate private key (prime256v1/P-256 curve)
-openssl ecparam -genkey -name prime256v1 -noout -out private_key.pem
+# Generate private key directly in PKCS#8 format (required for WebCrypto)
+openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out private_key.pem
 
-# Generate public certificate from private key
-openssl req -new -x509 -key private_key.pem -out public_signing_cert.pem -days 3650 -subj "/CN=Example Root CA"
-
-# Or extract just the public key
-openssl ec -in private_key.pem -pubout -out public_key.pem
+# Extract public key in SPKI format (required for WebCrypto)
+openssl pkey -in private_key.pem -pubout -out public_key.pem
 ```
+
+**Note**: The WebCrypto API requires keys in specific formats:
+- Private keys must be in PKCS#8 format (`-----BEGIN PRIVATE KEY-----`)
+- Public keys must be in SPKI format (`-----BEGIN PUBLIC KEY-----`)
 
 ## Security Considerations
 

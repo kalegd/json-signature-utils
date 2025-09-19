@@ -51,7 +51,7 @@ async function main() {
     const key = fs.readFileSync(keyPath, 'utf-8');
 
     if (command === 'sign') {
-        const signature = sign(json, key, { ignoredProperties: ['signature'] });
+        const signature = await sign(json, key, { ignoredProperties: ['signature'] });
         const output = { ...json, signature };
         if (outputPath) {
             fs.writeFileSync(outputPath, JSON.stringify(output, null, 2));
@@ -65,7 +65,7 @@ async function main() {
             process.exit(1);
         }
         const { signature, ...rest } = json;
-        const isValid = verify(rest, signature, key, { ignoredProperties: ['signature'] });
+        const isValid = await verify(rest, signature, key, { ignoredProperties: ['signature'] });
         console.log(`${isValid ? '✅' : '❌'} Signature is ${isValid ? 'VALID' : 'INVALID'}`);
         process.exit(isValid ? 0 : 1);
     }

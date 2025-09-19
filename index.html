@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JSON Signature Utils - Browser Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        .success { background-color: #d4edda; border-color: #c3e6cb; }
+        .error { background-color: #f8d7da; border-color: #f5c6cb; }
+        button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover { background-color: #0056b3; }
+        pre {
+            background-color: #f8f9fa;
+            padding: 10px;
+            border-radius: 4px;
+            overflow-x: auto;
+        }
+        .key-input {
+            width: 100%;
+            height: 100px;
+            font-family: monospace;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>JSON Signature Utils - Browser Test</h1>
+        <p>This page tests the json-signature-utils library in the browser using WebCrypto API.</p>
+        
+        <div class="test-section">
+            <h3>Test Data</h3>
+            <pre id="testData">{
+  "name": "Alice Johnson",
+  "age": 28,
+  "email": "alice@example.com",
+  "role": "developer"
+}</pre>
+        </div>
+
+        <div class="test-section">
+            <h3>Private Key (PKCS#8 format)</h3>
+            <textarea id="privateKey" class="key-input" placeholder="Paste your private key here..."></textarea>
+        </div>
+
+        <div class="test-section">
+            <h3>Public Key (SPKI format)</h3>
+            <textarea id="publicKey" class="key-input" placeholder="Paste your public key here..."></textarea>
+        </div>
+
+        <div class="test-section">
+            <button id="generateKeysBtn">Generate Test Keys</button>
+            <button id="testSigningBtn">Test Signing</button>
+            <button id="testVerificationBtn">Test Verification</button>
+            <button id="runFullTestBtn">Run Full Test</button>
+        </div>
+
+        <div id="results"></div>
+    </div>
+
+    <script type="module">
+        // Import the actual built library
+        import { sign, verify } from './build/json-signature-utils.js';
+
+        // WebCrypto detection (needed for key generation)
+        function getCrypto() {
+            if (typeof globalThis !== 'undefined' && globalThis.crypto && globalThis.crypto.subtle) {
+                return globalThis.crypto.subtle;
+            }
+            if (typeof window !== 'undefined' && window.crypto && window.crypto.subtle) {
+                return window.crypto.subtle;
+            }
+            throw new Error('WebCrypto API not available in this environment');
+        }
+
+        // Test functions
+        async function generateKeys() {
+            try {
+                const crypto = getCrypto();
+                
+                // Generate key pair
+                const keyPair = await crypto.generateKey(
+                    {
+                        name: 'ECDSA',
+                        namedCurve: 'P-256'
+                    },
+                    true,
+                    ['sign', 'verify']
+                );
+
+                // Export private key
+                const privateKeyPkcs8 = await crypto.exportKey('pkcs8', keyPair.privateKey);
+                const privateKeyPem = '-----BEGIN PRIVATE KEY-----\n' + 
+                    btoa(String.fromCharCode(...new Uint8Array(privateKeyPkcs8)))
+                        .match(/.{1,64}/g).join('\n') + 
+                    '\n-----END PRIVATE KEY-----';
+
+                // Export public key
+                const publicKeySpki = await crypto.exportKey('spki', keyPair.publicKey);
+                const publicKeyPem = '-----BEGIN PUBLIC KEY-----\n' + 
+                    btoa(String.fromCharCode(...new Uint8Array(publicKeySpki)))
+                        .match(/.{1,64}/g).join('\n') + 
+                    '\n-----END PUBLIC KEY-----';
+
+                document.getElementById('privateKey').value = privateKeyPem;
+                document.getElementById('publicKey').value = publicKeyPem;
+                
+                showResult('Keys generated successfully!', 'success');
+            } catch (error) {
+                showResult('Error generating keys: ' + error.message, 'error');
+            }
+        }
+
+        async function testSigning() {
+            try {
+                const privateKey = document.getElementById('privateKey').value.trim();
+                if (!privateKey) {
+                    showResult('Please generate or paste a private key first', 'error');
+                    return;
+                }
+
+                const testData = JSON.parse(document.getElementById('testData').textContent);
+                const signature = await sign(testData, privateKey);
+                
+                showResult('Signing successful!\nSignature: ' + signature.substring(0, 50) + '...', 'success');
+            } catch (error) {
+                showResult('Signing failed: ' + error.message, 'error');
+            }
+        }
+
+        async function testVerification() {
+            try {
+                const privateKey = document.getElementById('privateKey').value.trim();
+                const publicKey = document.getElementById('publicKey').value.trim();
+                
+                if (!privateKey || !publicKey) {
+                    showResult('Please generate or paste both keys first', 'error');
+                    return;
+                }
+
+                const testData = JSON.parse(document.getElementById('testData').textContent);
+                const signature = await sign(testData, privateKey);
+                const isValid = await verify(testData, signature, publicKey);
+                
+                showResult('Verification result: ' + (isValid ? 'VALID' : 'INVALID'), 
+                    isValid ? 'success' : 'error');
+            } catch (error) {
+                showResult('Verification failed: ' + error.message, 'error');
+            }
+        }
+
+        async function runFullTest() {
+            try {
+                const privateKey = document.getElementById('privateKey').value.trim();
+                const publicKey = document.getElementById('publicKey').value.trim();
+                
+                if (!privateKey || !publicKey) {
+                    showResult('Please generate or paste both keys first', 'error');
+                    return;
+                }
+
+                const testData = JSON.parse(document.getElementById('testData').textContent);
+                
+                // Test 1: Basic signing and verification
+                const signature = await sign(testData, privateKey);
+                const isValid = await verify(testData, signature, publicKey);
+                
+                if (!isValid) {
+                    showResult('Full test failed: Basic verification failed', 'error');
+                    return;
+                }
+
+                // Test 2: With ignored properties
+                const testDataWithSignature = { ...testData, signature: 'old-signature' };
+                const signature2 = await sign(testDataWithSignature, privateKey, { ignoredProperties: ['signature'] });
+                const isValid2 = await verify({ ...testDataWithSignature, signature: signature2 }, signature2, publicKey, { ignoredProperties: ['signature'] });
+                
+                if (!isValid2) {
+                    showResult('Full test failed: Ignored properties verification failed', 'error');
+                    return;
+                }
+
+                // Test 3: Invalid signature (use a valid base64 string that's not a real signature)
+                const invalidSignature = 'dGVzdC1pbnZhbGlkLXNpZ25hdHVyZQ=='; // base64 of "test-invalid-signature"
+                const isValid3 = await verify(testData, invalidSignature, publicKey);
+                
+                if (isValid3) {
+                    showResult('Full test failed: Invalid signature was accepted', 'error');
+                    return;
+                }
+
+                showResult('All tests passed! ✅\n- Basic signing/verification: PASS\n- Ignored properties: PASS\n- Invalid signature rejection: PASS', 'success');
+            } catch (error) {
+                showResult('Full test failed: ' + error.message, 'error');
+            }
+        }
+
+        function showResult(message, type) {
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.innerHTML = '<div class="test-section ' + type + '"><pre>' + message + '</pre></div>';
+        }
+
+        // Add event listeners when page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('generateKeysBtn').addEventListener('click', generateKeys);
+            document.getElementById('testSigningBtn').addEventListener('click', testSigning);
+            document.getElementById('testVerificationBtn').addEventListener('click', testVerification);
+            document.getElementById('runFullTestBtn').addEventListener('click', runFullTest);
+            
+            showResult('Page loaded. Click "Generate Test Keys" to start testing.', 'success');
+        });
+    </script>
+</body>
+</html>

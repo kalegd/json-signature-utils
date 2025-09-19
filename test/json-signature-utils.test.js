@@ -8,28 +8,28 @@ import { sign, verify } from '../scripts/json-signature-utils.js';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-test('sign and verify', () => {
+test('sign and verify', async () => {
     const json = {
         name: 'John Doe',
         age: 30,
     };
     const privateKeyPem = fs.readFileSync(path.join(__dirname, 'private_key.pem'), 'utf8');
-    const publicKeyPem = fs.readFileSync(path.join(__dirname, 'public_signing_cert.pem'), 'utf8');
-    const signature = sign(json, privateKeyPem);
-    const isValid = verify(json, signature, publicKeyPem);
+    const publicKeyPem = fs.readFileSync(path.join(__dirname, 'public_key.pem'), 'utf8');
+    const signature = await sign(json, privateKeyPem);
+    const isValid = await verify(json, signature, publicKeyPem);
     assert(isValid);
 });
 
-test('sign and verify with ignore properties', () => {
+test('sign and verify with ignore properties', async () => {
     const json = {
         name: 'John Doe',
         age: 30,
         signature: '1234567890',
     };
     const privateKeyPem = fs.readFileSync(path.join(__dirname, 'private_key.pem'), 'utf8');
-    const publicKeyPem = fs.readFileSync(path.join(__dirname, 'public_signing_cert.pem'), 'utf8');
-    const signature = sign(json, privateKeyPem, { ignoredProperties: ['signature'] });
+    const publicKeyPem = fs.readFileSync(path.join(__dirname, 'public_key.pem'), 'utf8');
+    const signature = await sign(json, privateKeyPem, { ignoredProperties: ['signature'] });
     json.signature = signature;
-    const isValid = verify(json, signature, publicKeyPem, { ignoredProperties: ['signature'] });
+    const isValid = await verify(json, signature, publicKeyPem, { ignoredProperties: ['signature'] });
     assert(isValid);
 });
